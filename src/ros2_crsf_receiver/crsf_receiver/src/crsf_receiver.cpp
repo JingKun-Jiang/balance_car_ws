@@ -1,7 +1,8 @@
 #include "crsf_receiver.h"
 
 // 帧率监控变量
-static int frame_count = 0;
+static int channels_count = 0; // 通道数据发布次数
+static int link_count = 0; // 连接状态发布次数
 static auto last_frame_time = std::chrono::steady_clock::now();
 
 CrsfReceiverNode::CrsfReceiverNode(): Node("crsf_reader_node")
@@ -10,8 +11,8 @@ CrsfReceiverNode::CrsfReceiverNode(): Node("crsf_reader_node")
     this->declare_parameter("device", "/dev/ttyUSB0");
     this->declare_parameter("baudrate", CRSF_BAUDRATE);
     this->declare_parameter("link_stats", true);
-    this->declare_parameter("receiver_rate", 100);
-    this->declare_parameter("serial_timeout", 1); // 串口超时时间（毫秒）
+    this->declare_parameter("receiver_rate", 350);
+    this->declare_parameter("serial_timeout", 2); // 串口超时时间（毫秒）
 
     // 创建发布者
     channels_publisher = this->create_publisher<crsf_receiver_msg::msg::CRSFChannels16>(
@@ -77,12 +78,10 @@ void CrsfReceiverNode::main_timer_callback()
     try {
         if(serial.Available())
         {
-            // 读取所有可用数据
-            size_t available_bytes = serial.Available();
-            if (available_bytes > 0) {
-                // 预分配足够的空间
-                parser.rx_buffer.resize(available_bytes);
-                serial.ReadBinary(parser.rx_buffer.data(), available_bytes);
+            // 清空缓冲区并读取数据
+            parser.rx_buffer.clear();
+            serial.ReadBinary(parser.rx_buffer);
+            if (!parser.rx_buffer.empty()) {
                 parser.parse_incoming_bytes();
             }
         }
@@ -102,21 +101,23 @@ void CrsfReceiverNode::main_timer_callback()
     if(parser.is_channels_actual()) {
         CRSFChannels16 message = convert_to_channels_message(parser.get_channels_values());
         channels_publisher->publish(message);
+        channels_count++; // 通道数据发布计数
     }
 
     // 发布链接状态信息
     if(parser.is_link_statistics_actual()) {
         CRSFLinkInfo message = convert_to_link_info(parser.get_link_info());
         link_publisher->publish(message);
+        link_count++; // 连接状态发布计数
     }
 
     // 计算并打印帧率
-    frame_count++;
     auto current_time = std::chrono::steady_clock::now();
     auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(current_time - last_frame_time).count();
     if (elapsed >= 1) {
-        RCLCPP_INFO(this->get_logger(), "Current frame rate: %d Hz", frame_count);
-        frame_count = 0;
+        // RCLCPP_INFO(this->get_logger(), "Channels rate: %d Hz, Link rate: %d Hz", channels_count, link_count);
+        channels_count = 0;
+        link_count = 0;
         last_frame_time = current_time;
     }
 }
