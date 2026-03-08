@@ -1,0 +1,10 @@
+# 忽略 .marscode 目录
+.marscode/
+
+# ROS2 核心编译产物
+# colcon 编译生成的构建目录
+build/
+# colcon 编译生成的安装目录
+install/
+# colcon 编译生成的日志目录
+log/
