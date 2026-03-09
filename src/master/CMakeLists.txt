@@ -17,6 +17,7 @@ include_directories(include)
 add_executable(control_node 
       src/control_node.cpp
       src/main.cpp
+      src/vofa_bridge.cpp
 )
 
 # 添加依赖

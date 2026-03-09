@@ -1,4 +1,5 @@
 #include "master/control_node.hpp"
+#include <vofa_bridge/vofa_bridge.h>
 #include <rclcpp/rclcpp.hpp>
 #include <thread>
 #include <chrono>
@@ -11,7 +12,10 @@ int main(int argc, char* argv[])
     // 创建 control_node 实例
     auto control_node = std::make_shared<master::ControlNode>();
     
-    RCLCPP_INFO(control_node->get_logger(), "Starting control node...");
+    // 获取VOFA+桥接实例
+    auto& vofa_bridge = vpie::VofaBridge::Get();
+    
+    RCLCPP_INFO(control_node->get_logger(), "Starting control node with VOFA+ support...");
     
     // 创建多线程执行器，提高性能
     rclcpp::executors::MultiThreadedExecutor executor;
@@ -36,6 +40,14 @@ int main(int argc, char* argv[])
             "Ch1: %.2f, Ch2: %.2f, Ch6: %d, RSSI: %d",
             channels_data.ch1, channels_data.ch2, channels_data.ch6,
             link_info_data.uplink_rssi_ant1
+        );
+        
+        // 发送数据到VOFA+进行实时可视化
+        // 发送通道数据
+        vofa_bridge.SendOnce(
+            channels_data.ch1, channels_data.ch2, channels_data.ch6,
+            link_info_data.uplink_rssi_ant1, link_info_data.uplink_rssi_ant2,
+            link_info_data.uplink_status, link_info_data.uplink_snr
         );
         
         // 在这里添加您的控制算法
