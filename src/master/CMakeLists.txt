@@ -8,6 +8,32 @@ endif()
 # find dependencies
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(crsf_receiver_msg REQUIRED)
+
+# 添加头文件目录
+include_directories(include)
+
+# 添加可执行文件
+add_executable(control_node 
+      src/control_node.cpp
+      src/main.cpp
+)
+
+# 添加依赖
+ament_target_dependencies(control_node 
+    rclcpp 
+    crsf_receiver_msg
+)
+
+# 安装头文件
+install(DIRECTORY include/
+  DESTINATION include/)
+
+# 安装
+install(TARGETS control_node
+    DESTINATION lib/${PROJECT_NAME}
+)
+
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
